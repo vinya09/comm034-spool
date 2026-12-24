@@ -56,7 +56,7 @@ terraform apply review.tfplan
 terraform output -raw endpoint
 ~~~
 
-Keep the state in this private folder for updates. The deployment script allows only the application file set and checks the package digest. It waits for the Azure adapter to answer. The first transfer creates the Parquet parts from tables.sql. SQL reports read a manifest and immutable parts from private storage. A conflicting manifest write retries. Orphaned versions may need lifecycle cleanup after repeated contention. A run takes up to 80 new profiles. Scheduled runs at midnight, 08:00 and 16:00 UTC can be complemented with the archive button.
+Keep the state in this private folder for updates. The deployment script allows only the application file set and checks the package digest. It waits for the Azure adapter to answer. The first transfer creates the Parquet parts from tables.sql. A separate Python process runs DuckDB with a temporary working directory for each transfer or query. This isolates the native library from the Functions worker. Process startup adds latency, so the archive is designed for small bulletin collections. SQL reports read a manifest and immutable parts from private storage. A conflicting manifest write retries. Orphaned versions may need lifecycle cleanup after repeated contention. A run takes up to 80 new profiles. Scheduled runs at midnight, 08:00 and 16:00 UTC can be complemented with the archive button.
 
 Inspect any proposed cleanup using `terraform plan -destroy`. Applying that plan removes the resource group, including all stored profiles. Only the owner should approve cleanup after archiving the evidence.
 
