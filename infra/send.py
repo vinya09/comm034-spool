@@ -48,7 +48,7 @@ def main():
         if item["name"] in ("AzureWebJobsStorage", "DEPLOYMENT_STORAGE_CONNECTION_STRING"):
             value = item.get("value") or ""
             fields = dict(part.split("=", 1) for part in value.split(";") if part)
-            empty_host = (item["name"] == "AzureWebJobsStorage"
+            empty_placeholder = (item["name"] in ("AzureWebJobsStorage", "DEPLOYMENT_STORAGE_CONNECTION_STRING")
                           and fields.get("AccountKey") == ""
                           and fields.get("AccountName") == next(
                               v["value"] for v in settings if v["name"] == "SPOOL_ACCOUNT")
@@ -56,7 +56,7 @@ def main():
                                                 "AccountKey", "EndpointSuffix"}
                           and fields.get("DefaultEndpointsProtocol") == "https"
                           and fields.get("EndpointSuffix") == "core.windows.net")
-            if value and not empty_host:
+            if value and not empty_placeholder:
                 raise SystemExit("Inspect existing storage settings privately")
             keys.append(item["name"])
     if keys:
