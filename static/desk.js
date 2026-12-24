@@ -67,7 +67,7 @@ function desk(){
     document.querySelectorAll('fieldset input').forEach(x=>x.disabled=true)
     const next=[],start=performance.now()
     let cursor=0,finished=0
-    note('Checking '+files.length+' scripts…')
+    note('Checking '+files.length+(files.length===1?' script…':' scripts…'))
     async function runner(){
       while(cursor<files.length){
         const i=cursor++,file=files[i],form=new FormData()
@@ -104,14 +104,14 @@ function desk(){
     })
     const r=rows[active],x=r.checks,l=x.lengths
     let parts=''
-    if(l) parts+=panel('Sentence lengths','Sentence '+l.at+' is longest at '+l.peak+' words.',
+    if(l) parts+=panel('Sentence lengths','Sentence '+l.at+' is longest at '+l.peak+(l.peak===1?' word.':' words.'),
       '<dl>'+[['Mean',l.mean],['Median',l.median],['Population SD',l.sd]].map(([k,n])=>
         '<dt>'+k+'</dt><dd>'+fmt(n)+'</dd>').join('')+'</dl><h3>Sentences by length</h3>'+
-        bars(l.distribution.map(([n,c])=>[n+' words',c])))
+        bars(l.distribution.map(([n,c])=>[n+(n===1?' word':' words'),c])))
     if(x.words) parts+=panel('Word use','Top 50 excluding stop words',bars(x.words))
     if(x.starts) parts+=panel('Openings','Top 30 including stop words',bars(x.starts))
-    el('detail').innerHTML='<div class="line"><h2>'+safe(r.name)+'</h2><small>'+r.lines+
-      ' sentences · SHA-256 '+r.digest.slice(0,12)+'…</small></div><div class="grid">'+parts+'</div>'
+    el('detail').innerHTML='<div class="line"><h2>'+safe(r.name)+'</h2><small>'+r.lines+(r.lines===1?' sentence':' sentences')+
+      ' · SHA-256 '+r.digest.slice(0,12)+'…</small></div><div class="grid">'+parts+'</div>'
   }
 }
 async function archive(send){
@@ -121,7 +121,7 @@ async function archive(send){
     let status='Latest published totals'
     if(send){
       const event=await fetchData('/api/publish',{method:'POST',headers:{'X-Spool':'desk'}})
-      status='Added '+event.added+' scripts'
+      status='Added '+event.added+(event.added===1?' script':' scripts')
     }
     const d=await fetchData('/api/archive'),s=d.summary
     const rank=(title,caption,items)=>panel(title,caption,table(['Word','Uses','Scripts'],items.map(x=>[x.label,x.uses,x.coverage])))
@@ -130,7 +130,7 @@ async function archive(send){
       panel('Transfer log','Times in UTC · 20 most recent runs',table(['Date and time','Trigger','Added','Total'],d.events.map(x=>[x.utc.slice(0,19).replace('T',' '),x.via,x.added,x.total])))+
       '<div class="grid">'+panel('Airtime','Estimated total of '+fmt(s.seconds120)+' seconds',bars(d.slots.map(x=>[x.slot,x.scripts])))+
       rank('Common openings','Across each script’s top 30',d.starts)+rank('Recurring words','Across each script’s top 50',d.words)+'</div>'
-    note(status+' · '+d.parts+' Parquet batches')
+    note(status+' · '+d.parts+(d.parts===1?' Parquet batch':' Parquet batches'))
   }catch(e){note(e.message)}
   finally{el('publish').disabled=el('reload').disabled=false}
 }
