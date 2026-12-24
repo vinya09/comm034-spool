@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Spool · {{ 'Archive' if archive else 'Radio copy desk' }}</title>
+  <link rel="stylesheet" href="/static/spool.css">
+  <link rel="icon" href="/static/mark.svg">
+  <script defer src="/static/desk.js"></script>
+</head>
+<body>
+<header><div class="wrap">
+<a class="brand" href="/"><img src="/static/mark.svg" alt="" width="38" height="38">Spool</a>
+<nav><a href="/" {{'aria-current=page' if not archive}}>Copy desk</a>
+<a href="/archive" {{'aria-current=page' if archive}}>Archive</a></nav>
+</div></header>
+<main class="wrap">
+{% if not archive %}
+<section class="hero">
+<div><h1>Will it fit the slot?</h1><p>Time each radio script, spot repeated openings and find the sentence that needs a breath.</p></div>
+<svg class="reels" aria-hidden="true" viewBox="0 0 370 148">
+<defs>
+<pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M0 0h2v6H0Z" fill="#443456"/></pattern>
+<g id="reel"><circle r="58" fill="#c4a6ff"/><circle r="48" fill="#28193a"/><circle r="34" fill="none" stroke="#8768bc" stroke-width="20" stroke-dasharray="1 2"/>
+<circle r="28" fill="#e9dcff"/><circle r="9" fill="#28193a"/>
+<g fill="#28193a"><circle cy="-18" r="6"/><circle cx="16" cy="9" r="6"/><circle cx="-16" cy="9" r="6"/></g>
+<path d="M0-55v5M55 0h-5M0 55v-5M-55 0h5" stroke="#28193a" stroke-width="2"/></g>
+</defs>
+<rect x="5" y="8" width="360" height="130" rx="12" fill="url(#hatch)"/>
+<use href="#reel" x="81" y="66"/><use href="#reel" transform="translate(289 66)rotate(52)"/>
+<path d="M31 96L66 131H306L339 96" stroke="#cbff62" stroke-width="3" fill="none"/>
+<path d="M156 76v-7m8 16V58m8 37V49m8 25V64m8 19V54m8 46V42m8 43V58m8 18v-8" stroke="#cbff62" stroke-width="4" stroke-linecap="round"/>
+<rect x="149" y="117" width="72" height="16" rx="3" fill="#cbff62"/>
+</svg>
+</section>
+<section class="console">
+<div id="drop">
+<h2>Scripts</h2>
+<div class="tray" id="tray">Drop up to eight .txt files here</div>
+<div class="tools"><label class="file">Choose files<input type="file" id="files" accept=".txt,text/plain" multiple></label>
+<button id="samples" class="text">Try three scripts</button><button class="text" hidden id="clear">Clear</button></div>
+<small>UTF-8 · 1 MiB each. Use fictional text. Words may appear in the public archive.</small>
+</div>
+<div class="settings">
+<div class="control"><label for="slot">Time slot</label><output id="secs">20 s</output>
+<input id="slot" type="range" min="10" max="90" value="20" step="5"></div>
+<div class="control"><label for="pace">Reading speed</label><output id="wpm">120 wpm</output>
+<input id="pace" type="range" min="90" max="200" value="120" step="5"></div>
+<p id="room"></p></div>
+</section>
+<section class="strip">
+<fieldset><legend>Analysis</legend>
+<label><input type="checkbox" value="words" checked> Word use</label>
+<label><input type="checkbox" value="starts" checked> Openings</label>
+<label><input type="checkbox" value="lengths" checked> Sentence lengths</label>
+</fieldset>
+<button id="go" class="main">Check scripts <span>→</span></button></section>
+<p role="status" id="message"></p>
+<section id="results" hidden>
+<div class="line"><h2>Running order</h2><a href="/archive">Open the archive →</a></div>
+<div id="rows"></div>
+<div id="detail"></div></section>
+{% else %}
+<section class="hero"><div><h1>Studio archive</h1>
+<p>Each distinct script counts once. The time bands use a fixed pace of 120 words per minute.</p></div>
+<div class="tools"><button id="reload" class="ghost">Reload</button><button id="publish" class="main">Transfer new scripts</button></div></section>
+<p id="message" role="status"></p>
+<section id="archive"></section>
+{% endif %}
+<footer>Spool · Radio copy desk <span>Timing excludes pauses and sound cues.</span></footer>
+</main></body></html>
