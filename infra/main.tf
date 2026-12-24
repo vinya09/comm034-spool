@@ -1,6 +1,6 @@
 variable "subscription" { type = string }
 variable "tenant" { type = string }
-variable "region" { default = "germanywestcentral" }
+variable "region" { default = "spaincentral" }
 variable "group" { default = "rg-spool-study" }
 variable "clock" { default = "0 0 */8 * * *" }
 
