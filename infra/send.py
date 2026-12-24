@@ -1,0 +1,77 @@
+"""Run from Terraform. Keep deployment details and state outside public folders."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+from tempfile import TemporaryDirectory
+from time import sleep
+from urllib.request import urlopen
+from zipfile import ZipFile, ZIP_DEFLATED
+
+env = os.environ
+site = env["SPOOL_SITE"]
+sub = env["SPOOL_SUB"]
+group = env["SPOOL_GROUP"]
+build = env["SPOOL_BUILD"]
+root = Path(__file__).resolve().parents[1]
+az = shutil.which("az")
+
+
+def cli(*parts, output="json"):
+    r = subprocess.run([az, *parts, "--subscription", sub, "--only-show-errors",
+                        "--output", output], capture_output=True)
+    if r.returncode:
+        raise RuntimeError("Azure CLI failed on " + " ".join(parts[:3]))
+    return json.loads(r.stdout) if output == "json" and r.stdout.strip() else None
+
+
+def main():
+    account = cli("account", "show")
+    if account["tenantId"] != env["SPOOL_TENANT"] or account["id"] != sub:
+        raise SystemExit("Subscription check failed")
+    args = ("--name", site, "--resource-group", group)
+    path = ("functionapp", "config", "appsettings")
+    settings = cli(*path, "list", *args)
+    keys = []
+    for item in settings:
+        if item["name"] in ("AzureWebJobsStorage", "DEPLOYMENT_STORAGE_CONNECTION_STRING"):
+            if item.get("value"):
+                raise SystemExit("Inspect existing storage settings privately")
+            keys.append(item["name"])
+    if keys:
+        cli(*path, "delete", *args, "--setting-names", *keys, output="none")
+    files = json.loads(env["SPOOL_FILES"])
+    hashes = []
+    with TemporaryDirectory() as work:
+        package = Path(work) / "radio.zip"
+        with ZipFile(package, "w", ZIP_DEFLATED) as zf:
+            for name in files:
+                src = (root/name).resolve()
+                if root not in src.parents or src.suffix not in {
+                    ".py", ".txt", ".sql", ".json", ".css", ".js", ".svg", ".html"}:
+                    raise ValueError("Bad release path")
+                data = src.read_bytes()
+                hashes.append(hashlib.sha256(data).hexdigest())
+                zf.writestr(name, data)
+        if hashlib.sha256("".join(hashes).encode()).hexdigest() != build:
+            raise SystemExit("Code changed since planning")
+        print("Sending", len(files), "files to the remote build", flush=True)
+        cli("functionapp", "deployment", "source", "config-zip", *args,
+            "--src", str(package), "--build-remote", "true", "--timeout", "600",
+            output="none")
+    for _ in range(48):
+        try:
+            with urlopen(f"https://{site}.azurewebsites.net/health", timeout=12) as r:
+                if json.load(r) == {"engine":"Storage", "build":build}:
+                    print("Verified cloud adapter and revision", build)
+                    return
+        except (OSError, ValueError):
+            pass
+        sleep(5)
+    raise SystemExit("Verify the function startup logs before proceeding")
+
+
+if __name__ == "__main__":
+    main()
