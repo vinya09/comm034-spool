@@ -8,7 +8,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 from time import sleep
 from urllib.request import urlopen
-from zipfile import ZipFile, ZIP_DEFLATED
+from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 env = os.environ
 site = env["SPOOL_SITE"]
@@ -25,6 +25,15 @@ def cli(*parts, output="json"):
     if r.returncode:
         raise RuntimeError("Azure CLI failed on " + " ".join(parts[:3]))
     return json.loads(r.stdout) if output == "json" and r.stdout.strip() else None
+
+
+def package_entry(name):
+    # Azure's Linux host and the build service can run under different users.
+    entry = ZipInfo(name)
+    entry.create_system = 3
+    entry.external_attr = 0o100644 << 16
+    entry.compress_type = ZIP_DEFLATED
+    return entry
 
 
 def main():
@@ -64,7 +73,7 @@ def main():
                     raise ValueError("Bad release path")
                 data = src.read_bytes()
                 hashes.append(hashlib.sha256(data).hexdigest())
-                zf.writestr(name, data)
+                zf.writestr(package_entry(name), data)
         if hashlib.sha256("".join(hashes).encode()).hexdigest() != build:
             raise SystemExit("Code changed since planning")
         print("Sending", len(files), "files to the remote build", flush=True)
